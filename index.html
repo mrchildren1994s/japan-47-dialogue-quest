@@ -1,0 +1,485 @@
+<!DOCTYPE html>
+<html lang="zh-Hant">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, maximum-scale=5.0, viewport-fit=cover" />
+  <meta name="theme-color" content="#FFFFFF" />
+  <meta name="apple-mobile-web-app-capable" content="yes" />
+  <meta name="apple-mobile-web-app-status-bar-style" content="default" />
+  <title>日本47城市・日語對話冒險 | Japan Dialogue Quest</title>
+  <link rel="manifest" href="./manifest.json" />
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700&family=Noto+Sans+TC:wght@400;500;700&family=Zen+Maru+Gothic:wght@500;700&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="./css/styles.css" />
+</head>
+<body>
+  <div id="app" class="app-shell">
+    <!-- Clean Modern Top Bar -->
+    <header class="topbar" id="topbar">
+      <div class="topbar-inner">
+        <div class="topbar-left">
+          <div class="brand-stamp" aria-hidden="true">旅</div>
+          <div class="brand-text">
+            <h1>日本47城市・日語對話冒險</h1>
+            <p class="brand-sub" id="progressSummary">每關5句實戰對話・通關解鎖日本47都道府縣</p>
+          </div>
+        </div>
+        <div class="topbar-actions">
+          <button class="cat-profile-btn" id="btnOpenCatPicker" title="更換貓咪主角（15種花色）" aria-label="更換貓咪主角">
+            <span id="topCatAvatar" class="top-cat-avatar"></span>
+            <span id="topCatName" class="top-cat-name">橘貓</span>
+          </button>
+          <button class="stat-chip chip-snack" id="btnOpenSnackBag" title="貓咪零食袋與餵食" aria-label="貓咪零食袋">
+            <span>🐟</span><strong id="statSnacks">0</strong>
+          </button>
+          <span class="stat-chip chip-city" title="已過關城市">
+            <span class="chip-pin">📍</span><strong id="statCleared">0</strong><span>/47</span>
+          </span>
+          <span class="stat-chip chip-star" title="收集星數">
+            <span>⭐</span><strong id="statStars">0</strong>
+          </span>
+          <select id="difficultySelect" class="top-select" aria-label="選擇難度模式"></select>
+          <button class="icon-btn" id="btnAudioSettings" title="語音與音效設定" aria-label="語音與音效設定">
+            <span id="audioIcon">🔊</span>
+          </button>
+          <button class="dark-pill-btn" id="btnDataManager" title="詞庫與難度 JSON 管理" aria-label="詞庫與難度 JSON 管理">
+            <span>🗄️</span><span class="btn-label">詞庫 / JSON</span>
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main View: Real Map & Cities -->
+    <main id="mapView" class="view active">
+      <!-- Top Control & Region Bar -->
+      <section class="map-toolbar">
+        <div class="filter-bar" id="regionFilterBar" role="region" aria-label="地區篩選與縮放"></div>
+        <div class="view-toggle" role="tablist" aria-label="顯示切換">
+          <button class="toggle-btn active" id="tabMap" role="tab" aria-selected="true">🗾 真實地圖</button>
+          <button class="toggle-btn" id="tabList" role="tab" aria-selected="false">📋 城市列表</button>
+          <button class="toggle-btn" id="tabPhrasebook" role="tab" aria-selected="false">📖 已解鎖句庫</button>
+        </div>
+      </section>
+
+      <!-- Real Japan SVG Map Panel -->
+      <section id="mapPanel" class="map-panel">
+        <div class="map-stage" id="japanMapContainer">
+          <div class="map-loading">載入真實日本 47 都道府縣地圖中...</div>
+        </div>
+
+        <div class="map-footer-bar">
+          <div class="map-legend">
+            <span class="legend-item"><i class="dot dot-current"></i>可挑戰</span>
+            <span class="legend-item"><i class="dot dot-cleared"></i>已制霸</span>
+            <span class="legend-item"><i class="dot dot-locked"></i>未解鎖</span>
+            <span class="legend-count">已解鎖 <strong id="statUnlocked">1</strong> / 47 城</span>
+          </div>
+          <div class="map-cta-wrap">
+            <div class="mini-progress-track" aria-hidden="true">
+              <div class="progress-fill" id="progressFill" style="width: 2%;"></div>
+            </div>
+            <button class="next-station-btn" id="btnQuickNext">
+              <span>開始挑戰 Lv.1 札幌市</span>
+              <span class="arrow">→</span>
+            </button>
+          </div>
+        </div>
+      </section>
+
+      <!-- City List Panel -->
+      <section id="listPanel" class="list-panel hidden">
+        <div class="category-chips" id="categoryFilterBar"></div>
+        <div class="city-grid" id="cityGrid"></div>
+      </section>
+
+      <!-- Unlocked Phrasebook Panel -->
+      <section id="phrasebookPanel" class="phrasebook-panel hidden">
+        <div class="phrasebook-header">
+          <div>
+            <h2>已解鎖常用日語句庫</h2>
+            <p class="muted">點擊喇叭可聽日文發音，過關越多解鎖越多實用語句。</p>
+          </div>
+          <div class="category-chips" id="phraseCategoryBar"></div>
+        </div>
+        <div class="phrase-list" id="phraseList"></div>
+      </section>
+    </main>
+
+    <!-- Game View: 5-Turn Dialogue Challenge -->
+    <main id="gameView" class="view game-container hidden" aria-live="polite">
+      <div class="game-hud">
+        <button class="back-btn" id="btnExitGame" aria-label="返回地圖">← 地圖</button>
+        <div class="hud-center">
+          <div class="hud-city" id="hudCityTitle">Lv.1 札幌市</div>
+          <div class="hud-meta" id="hudMeta">入門 N5・問候語</div>
+        </div>
+        <div class="hud-score">
+          <span class="score-pill" id="hudScore">0 / 5</span>
+        </div>
+      </div>
+
+      <!-- 5-Step Progress Dots & Timer -->
+      <div class="turn-bar">
+        <div class="turn-dots" id="turnDots"></div>
+        <div class="timer-wrap hidden" id="timerWrap">
+          <span class="timer-label">⏱ <strong id="timerText">15</strong>s</span>
+          <div class="timer-track"><div class="timer-fill" id="timerFill"></div></div>
+        </div>
+      </div>
+
+      <!-- Active Profile Badges -->
+      <div class="profile-pills" id="activeProfilePills"></div>
+
+      <!-- NPC Speech Bubble -->
+      <section class="npc-card" id="npcCard">
+        <div class="npc-header">
+          <div class="npc-role-wrap">
+            <span class="npc-avatar" id="npcAvatar">🛎️</span>
+            <span class="npc-role" id="npcRole">札幌市・旅館櫃檯</span>
+          </div>
+          <div class="npc-audio-tools">
+            <button class="mini-btn" id="btnReplayNpc" title="再聽一次">🔊 朗讀</button>
+            <button class="mini-btn" id="btnSlowNpc" title="慢速朗讀">🐢 慢速</button>
+          </div>
+        </div>
+        <div class="npc-body" id="npcBody">
+          <p class="npc-ja" id="npcJa"></p>
+          <p class="npc-kana" id="npcKana"></p>
+          <p class="npc-romaji" id="npcRomaji"></p>
+          <p class="npc-zh" id="npcZh"></p>
+          <button class="peek-btn hidden" id="btnPeekNpc">👁️ 偷看日文原文</button>
+        </div>
+      </section>
+
+      <!-- Player Options -->
+      <section class="options-section">
+        <div class="player-cat-prompt">
+          <span id="gameCatAvatar" class="game-cat-avatar"></span>
+          <span class="options-label" id="gameCatSpeech">請幫貓咪選擇最適合的日語回應：</span>
+        </div>
+        <div class="options-list" id="optionsList"></div>
+      </section>
+
+      <!-- Feedback & Learning Tip Drawer -->
+      <section class="feedback-card hidden" id="feedbackCard">
+        <div class="feedback-top">
+          <span class="feedback-badge" id="feedbackBadge">答對了！</span>
+          <button class="mini-btn" id="btnPlayAnswer">🔊 聽正確回答</button>
+        </div>
+        <p class="feedback-answer" id="feedbackAnswer"></p>
+        <p class="feedback-tip" id="feedbackTip"></p>
+        <button class="primary-btn full-width" id="btnNextTurn">下一句對話 →</button>
+      </section>
+    </main>
+
+    <!-- Level Result View -->
+    <main id="resultView" class="view game-container hidden">
+      <section class="result-card">
+        <div class="stamp-celebration" id="resultStamp">
+          <div class="eki-stamp">
+            <span class="eki-stamp-top" id="stampPref">北海道</span>
+            <strong class="eki-stamp-city" id="stampCity">札幌</strong>
+            <span class="eki-stamp-bottom">制霸記念</span>
+          </div>
+        </div>
+        <h2 id="resultTitle">關卡完成！</h2>
+        <p class="result-subtitle" id="resultSubtitle"></p>
+        <div class="result-stars" id="resultStars">★★★</div>
+        <div class="result-metrics">
+          <div class="metric-box">
+            <span>答對題數</span>
+            <strong id="resultScoreText">5 / 5</strong>
+          </div>
+          <div class="metric-box">
+            <span>過關門檻</span>
+            <strong id="resultPassText">3 題</strong>
+          </div>
+          <div class="metric-box">
+            <span>使用難度</span>
+            <strong id="resultModeText">入門 N5</strong>
+          </div>
+        </div>
+        <div class="unlock-callout hidden" id="unlockCallout"></div>
+
+        <!-- Cat Treat Reward Card -->
+        <div class="snack-reward-card hidden" id="snackRewardCard">
+          <div class="snack-reward-left">
+            <div class="snack-reward-cat" id="rewardCatAvatar"></div>
+            <div class="snack-reward-info">
+              <div class="snack-reward-tag" id="rewardTag">🎁 通關解鎖零食獎勵！</div>
+              <strong class="snack-reward-title" id="rewardTreatTitle">🐟 北海道鮭魚肉泥 × 1</strong>
+              <p class="snack-reward-sub" id="rewardTreatSub">サーモンちゅ〜る・北海道風味</p>
+            </div>
+          </div>
+          <button class="treat-feed-btn" id="btnQuickFeedReward">🍽️ 馬上餵貓咪</button>
+        </div>
+
+        <div class="result-actions">
+          <button class="primary-btn" id="btnResultNext">前往下一站 →</button>
+          <button class="secondary-btn" id="btnResultRetry">再挑戰一次</button>
+          <button class="ghost-btn" id="btnResultMap">返回日本地圖</button>
+        </div>
+      </section>
+
+      <!-- 5-Turn Review -->
+      <section class="review-section">
+        <h3>本關 5 句對話重點回顧</h3>
+        <div class="review-list" id="resultReviewList"></div>
+      </section>
+    </main>
+
+    <!-- City Preview Bottom Sheet / Modal -->
+    <div class="modal-backdrop hidden" id="cityModal" role="dialog" aria-modal="true" aria-labelledby="modalCityName">
+      <div class="bottom-sheet">
+        <div class="sheet-handle"></div>
+        <button class="sheet-close" id="btnCloseCityModal" aria-label="關閉">✕</button>
+        <div class="sheet-badges" id="modalBadges"></div>
+        <h2 id="modalCityName">北海道・札幌市</h2>
+        <p class="sheet-reading" id="modalReading">ほっかいどう・さっぽろし</p>
+        <p class="sheet-desc" id="modalDesc"></p>
+
+        <div class="sheet-info-grid">
+          <div class="info-pill">
+            <span>目前難度</span>
+            <strong id="modalDifficulty">入門 N5</strong>
+          </div>
+          <div class="info-pill">
+            <span>過關條件</span>
+            <strong id="modalPassRule">答對 3 / 5 題</strong>
+          </div>
+          <div class="info-pill">
+            <span>最佳紀錄</span>
+            <strong id="modalBestScore">尚未挑戰</strong>
+          </div>
+        </div>
+
+        <div class="sheet-lock-notice hidden" id="modalLockNotice"></div>
+        <div class="sheet-actions">
+          <button class="primary-btn full-width" id="btnStartCity">開始 5 句對話挑戰</button>
+        </div>
+      </div>
+    </div>
+
+    <!-- Audio Settings Modal -->
+    <div class="modal-backdrop hidden" id="audioModal" role="dialog" aria-modal="true" aria-labelledby="audioModalTitle">
+      <div class="dialog-box">
+        <div class="dialog-header">
+          <h2 id="audioModalTitle">語音與音效設定</h2>
+          <button class="sheet-close" id="btnCloseAudioModal" aria-label="關閉">✕</button>
+        </div>
+        <div class="setting-row">
+          <div>
+            <strong>自動朗讀日語對話</strong>
+            <p class="muted">每句出現時自動播放日文發音（支援手機瀏覽器）</p>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="toggleAutoSpeak" checked />
+            <span class="slider"></span>
+          </label>
+        </div>
+        <div class="setting-row">
+          <div>
+            <strong>答題音效</strong>
+            <p class="muted">答對、答錯與解鎖城市印章時的回饋音效</p>
+          </div>
+          <label class="switch">
+            <input type="checkbox" id="toggleSfx" checked />
+            <span class="slider"></span>
+          </label>
+        </div>
+        <div class="setting-row">
+          <div>
+            <strong>日語朗讀語速</strong>
+            <p class="muted">初學者建議選擇慢速，進階者可用標準速度</p>
+          </div>
+          <select id="speechRateSelect">
+            <option value="0.75">0.75x 慢速</option>
+            <option value="0.95" selected>0.95x 標準</option>
+            <option value="1.15">1.15x 偏快</option>
+          </select>
+        </div>
+        <button class="secondary-btn full-width" id="btnTestVoice">🔊 試聽日語發音（こんにちは！）</button>
+      </div>
+    </div>
+
+    <!-- Data & Difficulty Extensibility Manager Modal -->
+    <div class="modal-backdrop hidden" id="dataModal" role="dialog" aria-modal="true" aria-labelledby="dataModalTitle">
+      <div class="dialog-box dialog-large">
+        <div class="dialog-header">
+          <h2 id="dataModalTitle">🗄️ 詞庫與難度 JSON 管理</h2>
+          <button class="sheet-close" id="btnCloseDataModal" aria-label="關閉">✕</button>
+        </div>
+
+        <div class="manager-tabs">
+          <button class="manager-tab active" data-tab="jsonTab">JSON 匯入/匯出</button>
+          <button class="manager-tab" data-tab="difficultyTab">新增/調整難度</button>
+          <button class="manager-tab" data-tab="phraseTab">編輯關卡用語</button>
+          <button class="manager-tab" data-tab="progressTab">進度與解鎖</button>
+        </div>
+
+        <!-- Tab 1: JSON Import / Export -->
+        <div class="manager-pane" id="jsonTab">
+          <p class="muted">本遊戲採用標準 <code>schemaVersion 1.0</code> JSON 格式，可直接匯出修改後重新匯入，立即更新全 47 關用語與難度設定！</p>
+          <div class="btn-row">
+            <button class="secondary-btn" id="btnExportJson">⬇️ 下載目前 JSON</button>
+            <label class="secondary-btn file-label">
+              ⬆️ 匯入 JSON 檔案
+              <input type="file" id="inputImportJsonFile" accept=".json,application/json" hidden />
+            </label>
+          </div>
+          <label class="field-label" for="jsonPasteArea">或直接貼上自訂 JSON：</label>
+          <textarea id="jsonPasteArea" rows="7" placeholder='貼上包含 "difficultyProfiles" 與 "levels" 的完整 JSON...'></textarea>
+          <div class="btn-row">
+            <button class="primary-btn" id="btnApplyPastedJson">套用貼上的 JSON</button>
+            <button class="danger-ghost-btn" id="btnResetDataset">還原內建 47 關題庫</button>
+          </div>
+          <p class="status-msg" id="jsonStatusMsg"></p>
+        </div>
+
+        <!-- Tab 2: Add / Edit Difficulty Profile -->
+        <div class="manager-pane hidden" id="difficultyTab">
+          <p class="muted">自訂新難度或修改現有難度（例如新增「N2 地獄限時」或「無翻譯聽力」），儲存後立即出現在難度選單。</p>
+          <div class="form-grid">
+            <label>
+              <span>難度代碼 (ID)</span>
+              <input type="text" id="profKey" placeholder="例：tier5 或 speedrun" />
+            </label>
+            <label>
+              <span>顯示名稱</span>
+              <input type="text" id="profName" placeholder="例：極速挑戰 N2" />
+            </label>
+            <label>
+              <span>每題限時 (秒，0=不限)</span>
+              <input type="number" id="profTime" min="0" max="120" value="10" />
+            </label>
+            <label>
+              <span>過關最少答對題數 (1-5)</span>
+              <input type="number" id="profPass" min="1" max="5" value="4" />
+            </label>
+          </div>
+          <div class="check-grid">
+            <label><input type="checkbox" id="profKana" /> 顯示假名 (showKana)</label>
+            <label><input type="checkbox" id="profRomaji" /> 顯示羅馬拼音 (showRomaji)</label>
+            <label><input type="checkbox" id="profZh" /> 顯示中文翻譯 (showZh)</label>
+            <label><input type="checkbox" id="profHideNpc" /> 隱藏 NPC 日文 (純聽力)</label>
+          </div>
+          <button class="primary-btn full-width" id="btnSaveProfile">儲存難度設定</button>
+          <div class="saved-profiles-list" id="savedProfilesList"></div>
+        </div>
+
+        <!-- Tab 3: Quick Edit Level Phrases -->
+        <div class="manager-pane hidden" id="phraseTab">
+          <div class="form-grid">
+            <label>
+              <span>選擇關卡 (1-47)</span>
+              <select id="editLevelSelect"></select>
+            </label>
+            <label>
+              <span>選擇對話句 (第 1-5 句)</span>
+              <select id="editTurnSelect">
+                <option value="0">第 1 句</option>
+                <option value="1">第 2 句</option>
+                <option value="2">第 3 句</option>
+                <option value="3">第 4 句</option>
+                <option value="4">第 5 句</option>
+              </select>
+            </label>
+          </div>
+          <div class="form-stack">
+            <label><span>NPC 角色</span><input type="text" id="editRole" /></label>
+            <label><span>NPC 日文</span><input type="text" id="editNpcJa" /></label>
+            <label><span>NPC 假名</span><input type="text" id="editNpcKana" /></label>
+            <label><span>NPC 羅馬拼音</span><input type="text" id="editNpcRomaji" /></label>
+            <label><span>NPC 中文</span><input type="text" id="editNpcZh" /></label>
+            <label><span>正確回答（日文）</span><input type="text" id="editAnsJa" /></label>
+            <label><span>正確回答（假名）</span><input type="text" id="editAnsKana" /></label>
+            <label><span>正確回答（羅馬拼音）</span><input type="text" id="editAnsRomaji" /></label>
+            <label><span>正確回答（中文）</span><input type="text" id="editAnsZh" /></label>
+            <label><span>學習小筆記 (Tip)</span><input type="text" id="editTip" /></label>
+          </div>
+          <button class="primary-btn full-width" id="btnSaveTurnEdit">儲存此句對話更新</button>
+          <p class="status-msg" id="turnEditMsg"></p>
+        </div>
+
+        <!-- Tab 4: Progress & Unlock Mode -->
+        <div class="manager-pane hidden" id="progressTab">
+          <div class="setting-row">
+            <div>
+              <strong>自由探索模式（解鎖全 47 城市）</strong>
+              <p class="muted">開啟後可直接挑戰任一都道府縣，適合自由練習或教學展示</p>
+            </div>
+            <label class="switch">
+              <input type="checkbox" id="toggleFreeExplore" />
+              <span class="slider"></span>
+            </label>
+          </div>
+          <div class="setting-row">
+            <div>
+              <strong>重置遊戲通關進度</strong>
+              <p class="muted">清除所有星數與城市解鎖紀錄，從 Lv.1 北海道重新開始</p>
+            </div>
+            <button class="danger-ghost-btn" id="btnResetProgress">重置進度</button>
+          </div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Cat Companion & Snack Bag Modal -->
+    <div class="modal-backdrop hidden" id="catModal" role="dialog" aria-modal="true" aria-labelledby="catModalTitle">
+      <div class="dialog-box dialog-large">
+        <div class="dialog-header">
+          <h2 id="catModalTitle">🐾 我的貓咪旅伴與零食袋</h2>
+          <button class="sheet-close" id="btnCloseCatModal" aria-label="關閉">✕</button>
+        </div>
+
+        <div class="manager-tabs cat-modal-tabs">
+          <button class="manager-tab active" data-cat-tab="catPickTab">🐱 挑選貓咪（15種花色）</button>
+          <button class="manager-tab" data-cat-tab="catSnackTab">🐟 零食袋＆餵食 (<span id="modalSnackTotal">0</span>)</button>
+        </div>
+
+        <!-- Tab 1: 15 Cat Breeds Picker -->
+        <div class="cat-pane" id="catPickTab">
+          <div class="cat-hero-preview">
+            <div class="cat-hero-avatar" id="pickerPreviewAvatar"></div>
+            <div class="cat-hero-meta">
+              <div class="cat-rank-badge" id="pickerCatRank">🌱 剛出發的小旅貓</div>
+              <h3 id="pickerCatBreedTitle">橘貓（茶トラ）</h3>
+              <p class="muted" id="pickerCatTagline">愛吃肉泥的陽光旅人</p>
+              <div class="cat-name-row">
+                <input type="text" id="inputCatNickname" maxlength="10" placeholder="替貓咪取名字（選填，預設使用花色名）" />
+              </div>
+            </div>
+          </div>
+
+          <p class="field-label">選擇一隻貓咪陪你環遊日本 47 都道府縣：</p>
+          <div class="cat-grid" id="catBreedGrid"></div>
+          <button class="primary-btn full-width" id="btnConfirmCat" style="margin-top:14px;">就決定是你了！出發去日本 🐾</button>
+        </div>
+
+        <!-- Tab 2: Snack Inventory & Interactive Feeding -->
+        <div class="cat-pane hidden" id="catSnackTab">
+          <div class="feeding-stage" id="feedingStage">
+            <div class="feeding-hearts" id="feedingHearts" aria-hidden="true"></div>
+            <div class="feeding-speech" id="feedingSpeech">點擊下方零食餵我吃喵～每解鎖 1 城都能拿到日本限定零食！</div>
+            <div class="feeding-cat-wrap" id="feedingCatAvatar"></div>
+            <div class="feeding-stats">
+              <span class="badge badge-tier" id="feedingRankBadge">🌱 剛出發的小旅貓</span>
+              <span class="badge badge-region">已獲得 <strong id="snackEarnedCount">0</strong> 份</span>
+              <span class="badge badge-cat-medical">已餵食 <strong id="snackFedCount">0</strong> 次</span>
+            </div>
+          </div>
+
+          <p class="field-label">我的日本貓咪零食袋（點擊任一零食即可餵食）：</p>
+          <div class="snack-grid" id="snackInventoryGrid"></div>
+        </div>
+      </div>
+    </div>
+
+    <!-- Toast Notification -->
+    <div id="toast" class="toast hidden" role="status" aria-live="polite"></div>
+  </div>
+
+  <script type="module" src="./js/app.js"></script>
+</body>
+</html>

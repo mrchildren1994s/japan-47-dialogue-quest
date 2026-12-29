@@ -1,0 +1,10 @@
+{
+  "name": "日本47城市・日語對話冒險",
+  "short_name": "日語47城冒險",
+  "description": "每關5句實戰日語對話，通關解鎖真實日本47都道府縣地圖！",
+  "start_url": "./index.html",
+  "display": "standalone",
+  "background_color": "#F5F8FC",
+  "theme_color": "#FFFFFF",
+  "lang": "zh-Hant"
+}
